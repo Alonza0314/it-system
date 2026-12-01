@@ -142,6 +142,12 @@ func (p *Processor) TtestOutput(req *model.RequestTestOutput, runner string) (bo
 
 	if req.TestName != "" {
 		if err := p.itContext.TtestOutputTransfer(req.Id, req.TestName, req.Success, req.Status, &req.Log); err != nil {
+			if errors.Is(err, context.ErrInvalidTestName) {
+				return false, &model.ErrorDetail{
+					HttpStatus: http.StatusBadRequest,
+					Detail:     fmt.Sprintf("Failed to transfer test output: %v", err),
+				}
+			}
 			if !errors.Is(err, context.ErrTaskNotOngoing) {
 				return false, &model.ErrorDetail{
 					HttpStatus: http.StatusInternalServerError,
