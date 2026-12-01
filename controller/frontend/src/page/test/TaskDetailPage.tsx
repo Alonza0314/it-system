@@ -224,6 +224,8 @@ export default function TaskDetailPage() {
   const [activeTestName, setActiveTestName] = useState('')
   const pollTimer = useRef<number | undefined>(undefined)
   const isPollFailing = useRef(false)
+  // Counts the logs opened, so that a log arriving after another one was opened is dropped
+  const logRequest = useRef(0)
 
   const taskId = Number(id)
   const taskStatus = normalizeStatus(task?.status)
@@ -397,6 +399,7 @@ export default function TaskDetailPage() {
       return
     }
 
+    const request = ++logRequest.current
     setActiveTestName(testName)
     setLogContent('')
     setLogBrief([])
@@ -412,6 +415,9 @@ export default function TaskDetailPage() {
           headers: getUserHeader(),
         },
       )
+      if (request !== logRequest.current) {
+        return
+      }
 
       const brief = response.data.brief || []
       setLogContent(normalizeRawLog(response.data.log || ''))
@@ -419,6 +425,9 @@ export default function TaskDetailPage() {
       // Open the brief when it has something wrong to point at
       setLogTab(hasLogProblem(brief) ? 'brief' : 'full')
     } catch (error: unknown) {
+      if (request !== logRequest.current) {
+        return
+      }
       const message =
         typeof error === 'object' &&
         error !== null &&
@@ -429,7 +438,9 @@ export default function TaskDetailPage() {
       addError(message)
       setLogContent('')
     } finally {
-      setIsLogLoading(false)
+      if (request === logRequest.current) {
+        setIsLogLoading(false)
+      }
     }
   }
 
