@@ -200,6 +200,11 @@ function splitLines(segments: AnsiSegment[]): AnsiSegment[][] {
   return lines
 }
 
+// The log as the Full log tab shows it: the color codes are left out
+function plainLogText(log: string) {
+  return parseAnsiLog(log).map((segment) => segment.text).join('')
+}
+
 export default function TaskDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -371,6 +376,19 @@ export default function TaskDetailPage() {
   function jumpToLogLine(line: number) {
     setHighlightLine(line)
     setLogTab('full')
+  }
+
+  // Saves the full log as <test name>.log, from either tab
+  function downloadLog() {
+    const url = URL.createObjectURL(new Blob([plainLogText(logContent)], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${activeTestName.replace(/[^\w.-]/g, '_') || 'test'}.log`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    // The browser may still be reading the file after click() returns
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
 
   async function handleOpenTestLog(testName: string) {
@@ -585,7 +603,12 @@ export default function TaskDetailPage() {
                   Full log
                 </button>
               </div>
-              <Button variant="secondary" onClick={closeLogModal}>Close</Button>
+              <div className={styles.logModalActions}>
+                <Button variant="secondary" onClick={downloadLog} disabled={isLogLoading || !logContent}>
+                  Download
+                </Button>
+                <Button variant="secondary" onClick={closeLogModal}>Close</Button>
+              </div>
             </div>
 
             <div className={styles.logContentWrap}>
