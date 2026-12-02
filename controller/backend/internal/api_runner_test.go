@@ -130,6 +130,9 @@ func TestRunnerNamedByToken(t *testing.T) {
 				t.Errorf("Expected runner-1 to run task %d, got %+v", hb.Id, r)
 			}
 		}
+		if task, errDetail := b.Processor.GetTask(hb.Id); errDetail != nil || task.Runner != "runner-1" {
+			t.Errorf("Expected task %d to be recorded as run by runner-1, got %+v err=%+v", hb.Id, task, errDetail)
+		}
 
 		end := true
 		rec = runnerPost(t, b, "/api/run/runner/test-output", token, "runner-2", model.RequestTestOutput{EndFlag: &end, Id: hb.Id})

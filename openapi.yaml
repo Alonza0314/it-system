@@ -1087,6 +1087,10 @@ components:
           type: integer
           format: int64
           example: 1777143861
+        runner:
+          type: string
+          description: Runner that took the task; empty while the task is pending
+          example: itn-r1
     NfPr:
       type: object
       required:
@@ -1138,6 +1142,10 @@ components:
           type: integer
           format: int64
           example: 1777143861
+        runner:
+          type: string
+          description: Runner that took the task; empty while the task is pending
+          example: itn-r1
         status:
           type: string
           enum:
@@ -1195,6 +1203,10 @@ components:
           type: integer
           format: int64
           example: 1777143861
+        runner:
+          type: string
+          description: Runner that took the task; empty while the task is pending
+          example: itn-r1
         status:
           type: string
           enum:

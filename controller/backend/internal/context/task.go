@@ -124,6 +124,7 @@ type task struct {
 	username   string
 	status     string
 	createTime int64
+	runner     string // the runner that took the task; empty while it is pending
 	pipelines  []pipeline
 	nfPrList   []nfPr
 }
@@ -155,6 +156,10 @@ func (t *task) CreateTime() int64 {
 	return t.createTime
 }
 
+func (t *task) Runner() string {
+	return t.runner
+}
+
 func (t *task) Tests() []model.Test {
 	tests := make([]model.Test, len(t.pipelines))
 	for i, pipeline := range t.pipelines {
@@ -184,6 +189,7 @@ func (t *task) copy() task {
 		username:   t.username,
 		status:     t.status,
 		createTime: t.createTime,
+		runner:     t.runner,
 		pipelines:  pipelineCopy,
 		nfPrList:   nfPrListCopy,
 	}
@@ -215,6 +221,7 @@ func (t *task) toDto() TaskDto {
 		Username:   t.username,
 		Status:     t.status,
 		CreateTime: t.createTime,
+		Runner:     t.runner,
 		Pipelines:  pipelines,
 		NfPrList:   nfPrList,
 	}
@@ -225,6 +232,7 @@ func (t *task) revertDto(dto TaskDto) {
 	t.username = dto.Username
 	t.status = dto.Status
 	t.createTime = dto.CreateTime
+	t.runner = dto.Runner
 	t.pipelines = make([]pipeline, len(dto.Pipelines))
 	for i, p := range dto.Pipelines {
 		t.pipelines[i] = pipeline{
@@ -490,7 +498,9 @@ func (ctx *taskContext) createTask(username string, createTime int64, tests []pi
 	return nil
 }
 
-func (ctx *taskContext) getFirstPendingTaskAndMoveToOngoing() (*task, error) {
+// getFirstPendingTaskAndMoveToOngoing gives the first pending task to runner
+// and moves it to the ongoing queue.
+func (ctx *taskContext) getFirstPendingTaskAndMoveToOngoing(runner string) (*task, error) {
 	ctx.pendingQueueLock.Lock()
 	defer ctx.pendingQueueLock.Unlock()
 
@@ -500,6 +510,7 @@ func (ctx *taskContext) getFirstPendingTaskAndMoveToOngoing() (*task, error) {
 	}
 
 	task.status = constant.TASK_STATUS_RUNNING
+	task.runner = runner
 
 	ctx.ongoingQueueLock.Lock()
 	defer ctx.ongoingQueueLock.Unlock()
@@ -627,20 +638,20 @@ func (ctx *taskContext) pushHistory(task *task) error {
 		for i, nfPr := range task.nfPrList {
 			nfPrList[i] = notify.NfPrResult{NfName: nfPr.nfName, PR: nfPr.pr}
 		}
-		go func(taskID uint64, username, status string) {
+		go func(taskID uint64, username, status, runner string) {
 			userDiscordId, err := ctx.dbContext.Load([]byte(constant.BUCKET_DISCORD_ID), []byte(username))
 			if err != nil {
 				ctx.DcrLog.Warnf("failed to load discord user ID for username %s: %v", username, err)
 				userDiscordId = []byte(username)
 			}
 
-			if err := notify.SendTaskNotification(ctx.discordWebhookURL, taskID, username, string(userDiscordId), status, pipelines, nfPrList); err != nil {
+			if err := notify.SendTaskNotification(ctx.discordWebhookURL, taskID, username, string(userDiscordId), status, runner, pipelines, nfPrList); err != nil {
 				if ctx.DcrLog != nil {
 					ctx.DcrLog.Errorf("failed to send discord notification for task %d: %v", taskID, err)
 				}
 				ctx.DcrLog.Debugf("send discord notification for task: %d", taskID)
 			}
-		}(task.id, task.username, task.status)
+		}(task.id, task.username, task.status, task.runner)
 	}
 
 	return nil

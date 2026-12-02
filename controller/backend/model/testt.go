@@ -40,6 +40,7 @@ type TaskSimple struct {
 	Id         uint64 `json:"id" binding:"required"`
 	Username   string `json:"username" binding:"required"`
 	CreateTime int64  `json:"createTime" binding:"required"`
+	Runner     string `json:"runner,omitempty"`
 }
 
 type ResponseGetTask struct {
@@ -48,6 +49,7 @@ type ResponseGetTask struct {
 	Username   string       `json:"username,omitempty"`
 	Status     string       `json:"status,omitempty"`
 	CreateTime int64        `json:"createTime,omitempty"`
+	Runner     string       `json:"runner,omitempty"`
 	Tests      []TestDetail `json:"tests,omitempty"`
 	NFPrList   []NfPr       `json:"nfPrList,omitempty"`
 }
@@ -100,6 +102,7 @@ type TaskDetail struct {
 	Username   string       `json:"username" binding:"required"`
 	Status     string       `json:"status" binding:"required"`
 	CreateTime int64        `json:"createTime" binding:"required"`
+	Runner     string       `json:"runner,omitempty"`
 	Tests      []TestDetail `json:"tests,omitempty"`
 	NFPrList   []NfPr       `json:"nfPrList,omitempty"`
 }

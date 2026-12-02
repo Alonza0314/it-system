@@ -106,7 +106,7 @@ func (p *Processor) RunnerHeartbeat(req *model.RequestRunnerHeartbeat, runner st
 		return nil, runnerNotRegistered()
 	}
 
-	task, err := p.itContext.GetFirstPendingTaskAndMoveToOngoing()
+	task, err := p.itContext.GetFirstPendingTaskAndMoveToOngoing(runner)
 	if err != nil {
 		return nil, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
@@ -126,6 +126,8 @@ func (p *Processor) RunnerHeartbeat(req *model.RequestRunnerHeartbeat, runner st
 		}
 		return nil, nil
 	}
+
+	p.ProcLog.Infof("Runner %s took task %d", runner, task.ID())
 
 	// The task is already ongoing, so the runner gets it even if it was
 	// deleted since the check above; it can still report the task's output.

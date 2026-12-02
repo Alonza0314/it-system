@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **id** | **number** |  | [default to undefined]
 **username** | **string** |  | [default to undefined]
 **createTime** | **number** |  | [default to undefined]
+**runner** | **string** | Runner that took the task; empty while the task is pending | [optional] [default to undefined]
 
 ## Example
 
@@ -18,6 +19,7 @@ const instance: TaskSimple = {
     id,
     username,
     createTime,
+    runner,
 };
 ```
 

@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **id** | **number** |  | [default to undefined]
 **username** | **string** |  | [default to undefined]
 **createTime** | **number** |  | [default to undefined]
+**runner** | **string** | Runner that took the task; empty while the task is pending | [optional] [default to undefined]
 **status** | **string** |  | [default to undefined]
 **tests** | [**Array&lt;TestDetail&gt;**](TestDetail.md) |  | [optional] [default to undefined]
 **nfPrList** | [**Array&lt;NfPr&gt;**](NfPr.md) |  | [optional] [default to undefined]
@@ -21,6 +22,7 @@ const instance: TaskDetail = {
     id,
     username,
     createTime,
+    runner,
     status,
     tests,
     nfPrList,

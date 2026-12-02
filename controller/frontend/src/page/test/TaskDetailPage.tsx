@@ -488,6 +488,7 @@ export default function TaskDetailPage() {
               <p><strong>ID:</strong> {task?.id ?? '-'}</p>
               <p><strong>Username:</strong> {task?.username || '-'}</p>
               <p><strong>Create Time:</strong> {formatCreateTime(task?.createTime)}</p>
+              <p><strong>Runner:</strong> {task?.runner || (taskStatus === 'pending' ? 'Not started' : '-')}</p>
             </div>
 
             <section className={styles.section}>

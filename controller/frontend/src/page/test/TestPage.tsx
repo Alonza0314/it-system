@@ -611,6 +611,7 @@ export default function TestPage() {
                   username={task.username}
                   createTime={task.createTime}
                   status="pending"
+                  runner={task.runner}
                 />
               ))
             )}
@@ -631,6 +632,7 @@ export default function TestPage() {
                   username={task.username}
                   createTime={task.createTime}
                   status="ongoing"
+                  runner={task.runner}
                 />
               ))
             )}
@@ -651,6 +653,7 @@ export default function TestPage() {
                   username={task.username}
                   createTime={task.createTime}
                   status="history"
+                  runner={task.runner}
                 />
               ))
             )}

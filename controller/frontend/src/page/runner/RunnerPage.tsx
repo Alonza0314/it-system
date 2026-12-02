@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
 import Modal from '../../components/modal/modal'
 import { useNotifications } from '../../hooks/useNotifications'
@@ -202,7 +203,14 @@ export default function RunnerPage() {
               <div className={styles.cardBody}>
                 <p><strong>IP:</strong> {runner.ip}</p>
                 <p><strong>Status:</strong> {runner.status}</p>
-                <p><strong>Ongoing Task:</strong> {runner.onGoingTask === 0 ? 'No task' : runner.onGoingTask}</p>
+                <p>
+                  <strong>Ongoing Task:</strong>{' '}
+                  {runner.onGoingTask === 0 ? 'No task' : (
+                    <Link className={styles.taskLink} to={`/test/task/${runner.onGoingTask}?from=ongoing`}>
+                      #{runner.onGoingTask}
+                    </Link>
+                  )}
+                </p>
               </div>
             </article>
           ))}
