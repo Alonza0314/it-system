@@ -285,6 +285,11 @@
   color: #ffffff;
 }
 
+.logModalActions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
 .logLineHighlight {
   background: #fff3c4;
   outline: 1px solid #f0c94a;

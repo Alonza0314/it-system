@@ -200,6 +200,11 @@ function splitLines(segments: AnsiSegment[]): AnsiSegment[][] {
   return lines
 }
 
+// The log as the Full log tab shows it: the color codes are left out
+function plainLogText(log: string) {
+  return parseAnsiLog(log).map((segment) => segment.text).join('')
+}
+
 export default function TaskDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -219,6 +224,8 @@ export default function TaskDetailPage() {
   const [activeTestName, setActiveTestName] = useState('')
   const pollTimer = useRef<number | undefined>(undefined)
   const isPollFailing = useRef(false)
+  // Counts the logs opened, so that a log arriving after another one was opened is dropped
+  const logRequest = useRef(0)
 
   const taskId = Number(id)
   const taskStatus = normalizeStatus(task?.status)
@@ -373,12 +380,26 @@ export default function TaskDetailPage() {
     setLogTab('full')
   }
 
+  // Saves the full log as <test name>.log, from either tab
+  function downloadLog() {
+    const url = URL.createObjectURL(new Blob([plainLogText(logContent)], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${activeTestName.replace(/[^\w.-]/g, '_') || 'test'}.log`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    // The browser may still be reading the file after click() returns
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+
   async function handleOpenTestLog(testName: string) {
     if (!Number.isFinite(taskId) || taskId <= 0) {
       addError('Invalid task id')
       return
     }
 
+    const request = ++logRequest.current
     setActiveTestName(testName)
     setLogContent('')
     setLogBrief([])
@@ -394,6 +415,9 @@ export default function TaskDetailPage() {
           headers: getUserHeader(),
         },
       )
+      if (request !== logRequest.current) {
+        return
+      }
 
       const brief = response.data.brief || []
       setLogContent(normalizeRawLog(response.data.log || ''))
@@ -401,6 +425,9 @@ export default function TaskDetailPage() {
       // Open the brief when it has something wrong to point at
       setLogTab(hasLogProblem(brief) ? 'brief' : 'full')
     } catch (error: unknown) {
+      if (request !== logRequest.current) {
+        return
+      }
       const message =
         typeof error === 'object' &&
         error !== null &&
@@ -411,7 +438,9 @@ export default function TaskDetailPage() {
       addError(message)
       setLogContent('')
     } finally {
-      setIsLogLoading(false)
+      if (request === logRequest.current) {
+        setIsLogLoading(false)
+      }
     }
   }
 
@@ -585,7 +614,12 @@ export default function TaskDetailPage() {
                   Full log
                 </button>
               </div>
-              <Button variant="secondary" onClick={closeLogModal}>Close</Button>
+              <div className={styles.logModalActions}>
+                <Button variant="secondary" onClick={downloadLog} disabled={isLogLoading || !logContent}>
+                  Download
+                </Button>
+                <Button variant="secondary" onClick={closeLogModal}>Close</Button>
+              </div>
             </div>
 
             <div className={styles.logContentWrap}>

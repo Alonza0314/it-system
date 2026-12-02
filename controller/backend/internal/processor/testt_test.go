@@ -18,8 +18,18 @@ import (
 func newTestProcessor(t *testing.T) *processor.Processor {
 	t.Helper()
 
+	p, _ := newTestProcessorWithLogDir(t)
+	return p
+}
+
+// newTestProcessorWithLogDir also returns the directory that holds the test
+// logs, one directory per task.
+func newTestProcessorWithLogDir(t *testing.T) (*processor.Processor, string) {
+	t.Helper()
+
 	dir := t.TempDir()
-	p := processor.NewProcessor("admin", "admin", filepath.Join(dir, "test.db"), filepath.Join(dir, "log"), "secret", "runner-secret", 10,
+	logDir := filepath.Join(dir, "log")
+	p := processor.NewProcessor("admin", "admin", filepath.Join(dir, "test.db"), logDir, "secret", "runner-secret", 10,
 		time.Hour, time.Hour, time.Minute, false, "", time.Hour, logger.NewBackendLogger(loggergoUtil.LEVEL_STRING_ERROR, "", true))
 	t.Cleanup(func() {
 		if err := processor.ReleaseProcessor(p); err != nil {
@@ -27,7 +37,7 @@ func newTestProcessor(t *testing.T) *processor.Processor {
 		}
 	})
 
-	return p
+	return p, logDir
 }
 
 func TestRerunTask(t *testing.T) {
@@ -40,15 +50,14 @@ func TestRerunTask(t *testing.T) {
 		t.Fatalf("Failed to add testcases: %s", errDetail.Detail)
 	}
 
+	// SubmitTask now stores the registered scripts, so the task is stored
+	// directly, like a task submitted when the scripts were different
 	nfPrList := []model.NfPr{{NfName: "nrf", PR: 95}, {NfName: "amf", PR: 242}}
-	if _, errDetail := p.SubmitTask(&model.RequestSubmitTask{
-		Tests: []model.Test{
-			{Name: "TestRegistration", Script: "old-script.sh"},
-			{Name: "TestPaging", Script: "old-script.sh"},
-		},
-		NFPrList: nfPrList,
-	}, "alice"); errDetail != nil {
-		t.Fatalf("Failed to submit task: %s", errDetail.Detail)
+	if err := p.CreateTaskUnchecked("alice", time.Now().Unix(), []model.Test{
+		{Name: "TestRegistration", Script: "old-script.sh"},
+		{Name: "TestPaging", Script: "old-script.sh"},
+	}, nfPrList); err != nil {
+		t.Fatalf("Failed to create task: %v", err)
 	}
 	tasks, _ := p.GetTasks()
 	originalId := tasks.PendingTask[0].Id

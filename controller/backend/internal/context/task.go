@@ -26,7 +26,20 @@ var (
 	// ErrTaskNotOngoing means a runner reported output for a task that is not
 	// running any more: it was canceled, or lost when the controller restarted.
 	ErrTaskNotOngoing = errors.New("task is not running")
+	// ErrInvalidTestName means a test name cannot be the name of a log file in
+	// the task's log directory.
+	ErrInvalidTestName = errors.New("invalid test name")
 )
+
+// checkTestName makes sure that testName is a single file name, so that its
+// log file, <testName>.log, stays in the task's log directory.
+func checkTestName(testName string) error {
+	if testName == "" || testName == "." || testName == ".." || strings.ContainsAny(testName, "/\\\x00") {
+		return fmt.Errorf("%w: %q", ErrInvalidTestName, testName)
+	}
+
+	return nil
+}
 
 type taskIdGenerator struct {
 	dbContext *bboltDbContext
@@ -634,6 +647,10 @@ func (ctx *taskContext) pushHistory(task *task) error {
 }
 
 func (ctx *taskContext) writeLogToFile(id uint64, testName string, success bool, status string, log *string) error {
+	if err := checkTestName(testName); err != nil {
+		return err
+	}
+
 	ctx.ongoingQueueLock.Lock()
 	defer ctx.ongoingQueueLock.Unlock()
 
@@ -712,6 +729,9 @@ func (ctx *taskContext) deleteHistory() error {
 }
 
 func (ctx *taskContext) getTestLog(id uint64, testName string) (string, error) {
+	if err := checkTestName(testName); err != nil {
+		return "", err
+	}
 	logFilePath := fmt.Sprintf("%s/%d/%s.log", ctx.logPath, id, testName)
 
 	logs, err := os.ReadFile(logFilePath)

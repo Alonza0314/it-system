@@ -22,6 +22,11 @@ func pendingTasks(t *testing.T, p *processor.Processor) int {
 
 func TestSubmitTaskRejectsDuplicateNf(t *testing.T) {
 	p := newTestProcessor(t)
+	if _, errDetail := p.AddTestcases(&model.RequestAddTestcases{Testcases: []model.Testcase{
+		{Name: "TestRegistration", Script: "ci-test-it.sh", Label: "IT"},
+	}}); errDetail != nil {
+		t.Fatalf("Failed to add testcases: %s", errDetail.Detail)
+	}
 	tests := []model.Test{{Name: "TestRegistration", Script: "ci-test-it.sh"}}
 
 	for _, tc := range []struct {
@@ -100,4 +105,75 @@ func TestRerunTaskRejectsDuplicateNf(t *testing.T) {
 	if pending := pendingTasks(t, p); pending != 1 {
 		t.Errorf("Expected only the original task, got %d pending tasks", pending)
 	}
+}
+
+// The runner runs the script of each test of a task, so a task runs only
+// registered testcases, with the scripts registered for them.
+func TestSubmitTaskRunsOnlyRegisteredTestcases(t *testing.T) {
+	nfPrList := []model.NfPr{{NfName: "amf", PR: 285}}
+	newProcessor := func(t *testing.T) *processor.Processor {
+		t.Helper()
+
+		p := newTestProcessor(t)
+		if _, errDetail := p.AddTestcases(&model.RequestAddTestcases{Testcases: []model.Testcase{
+			{Name: "TestRegistration", Script: "ci-test-it.sh", Label: "IT"},
+		}}); errDetail != nil {
+			t.Fatalf("Failed to add testcases: %s", errDetail.Detail)
+		}
+		return p
+	}
+
+	t.Run("UnknownTestcase", func(t *testing.T) {
+		p := newProcessor(t)
+
+		_, errDetail := p.SubmitTask(&model.RequestSubmitTask{
+			Tests: []model.Test{
+				{Name: "TestRegistration", Script: "ci-test-it.sh"},
+				{Name: "TestUnknown", Script: "ci-test-it.sh"},
+			},
+			NFPrList: nfPrList,
+		}, "alice")
+
+		if errDetail == nil || errDetail.HttpStatus != http.StatusBadRequest || errDetail.Detail != "Testcases not found: TestUnknown" {
+			t.Errorf("Expected bad request naming TestUnknown, got %+v", errDetail)
+		}
+		if pending := pendingTasks(t, p); pending != 0 {
+			t.Errorf("Expected no task to be created, got %d", pending)
+		}
+	})
+
+	t.Run("RegisteredScriptIsRun", func(t *testing.T) {
+		p := newProcessor(t)
+
+		if _, errDetail := p.SubmitTask(&model.RequestSubmitTask{
+			Tests:    []model.Test{{Name: "TestRegistration", Script: "other-script.sh"}},
+			NFPrList: nfPrList,
+		}, "alice"); errDetail != nil {
+			t.Fatalf("Failed to submit task: %s", errDetail.Detail)
+		}
+		tasks, _ := p.GetTasks()
+		if len(tasks.PendingTask) != 1 {
+			t.Fatalf("Expected 1 pending task, got %d", len(tasks.PendingTask))
+		}
+		id := tasks.PendingTask[0].Id
+
+		if _, errDetail := p.RegisterRunner(&model.RequestRegisterRunner{Name: "runner", IP: "127.0.0.1"}); errDetail != nil {
+			t.Fatalf("Failed to register runner: %s", errDetail.Detail)
+		}
+		idle := true
+		assigned, errDetail := p.RunnerHeartbeat(&model.RequestRunnerHeartbeat{Idle: &idle}, "runner")
+		if errDetail != nil {
+			t.Fatalf("Failed to send runner heartbeat: %s", errDetail.Detail)
+		}
+		if assigned == nil || assigned.Id != id {
+			t.Fatalf("Expected the runner to receive task %d, got %+v", id, assigned)
+		}
+		scripts := map[string]string{}
+		for _, test := range assigned.Tests {
+			scripts[test.Name] = test.Script
+		}
+		if scripts["TestRegistration"] != "ci-test-it.sh" {
+			t.Errorf("Expected the runner to run ci-test-it.sh for TestRegistration, got %q", scripts["TestRegistration"])
+		}
+	})
 }

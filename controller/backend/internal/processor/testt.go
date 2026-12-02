@@ -248,8 +248,31 @@ func (p *Processor) SubmitTask(req *model.RequestSubmitTask, username string) (*
 		}
 	}
 
+	// The runner runs the script of each test, so a task runs only registered
+	// testcases, with the scripts registered for them.
+	scripts, errDetail := p.testcaseScripts()
+	if errDetail != nil {
+		return nil, errDetail
+	}
+	tests := make([]model.Test, 0, len(req.Tests))
+	unknown := make([]string, 0)
+	for _, test := range req.Tests {
+		script := scripts[test.Name]
+		if script == "" {
+			unknown = append(unknown, test.Name)
+			continue
+		}
+		tests = append(tests, model.Test{Name: test.Name, Script: script})
+	}
+	if len(unknown) > 0 {
+		return nil, &model.ErrorDetail{
+			HttpStatus: http.StatusBadRequest,
+			Detail:     fmt.Sprintf("Testcases not found: %s", strings.Join(unknown, ", ")),
+		}
+	}
+
 	nowTime := time.Now().Unix()
-	if err := p.itContext.CreateTask(username, nowTime, req.Tests, req.NFPrList); err != nil {
+	if err := p.itContext.CreateTask(username, nowTime, tests, req.NFPrList); err != nil {
 		return nil, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
 			Detail:     fmt.Sprintf("Failed to create task: %v", err),
@@ -259,6 +282,20 @@ func (p *Processor) SubmitTask(req *model.RequestSubmitTask, username string) (*
 	return &model.ResponseSubmitTask{
 		Message: "Task submitted successfully",
 	}, nil
+}
+
+// testcaseScripts maps the name of each registered testcase to its script.
+func (p *Processor) testcaseScripts() (map[string]string, *model.ErrorDetail) {
+	testcases, errDetail := p.GetTestcases()
+	if errDetail != nil {
+		return nil, errDetail
+	}
+	scripts := make(map[string]string, len(testcases.Testcases))
+	for _, testcase := range testcases.Testcases {
+		scripts[testcase.Name] = testcase.Script
+	}
+
+	return scripts, nil
 }
 
 // duplicateNfs returns the NFs that appear more than once in nfPrList, each
@@ -289,13 +326,9 @@ func (p *Processor) RerunTask(id uint64, username string) (*model.ResponseRerunT
 		}
 	}
 
-	testcases, errDetail := p.GetTestcases()
+	scripts, errDetail := p.testcaseScripts()
 	if errDetail != nil {
 		return nil, errDetail
-	}
-	scripts := make(map[string]string, len(testcases.Testcases))
-	for _, testcase := range testcases.Testcases {
-		scripts[testcase.Name] = testcase.Script
 	}
 
 	req := &model.RequestSubmitTask{}
@@ -385,6 +418,12 @@ func (p *Processor) DeleteTasksHistory() (*model.ResponseDeleteTasksHistory, *mo
 
 func (p *Processor) GetTestLog(id uint64, testName string) (*model.ResponseGetTestLog, *model.ErrorDetail) {
 	log, err := p.itContext.GetTestLog(id, testName)
+	if errors.Is(err, context.ErrInvalidTestName) {
+		return nil, &model.ErrorDetail{
+			HttpStatus: http.StatusBadRequest,
+			Detail:     "Invalid test name",
+		}
+	}
 	if err != nil {
 		return nil, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
