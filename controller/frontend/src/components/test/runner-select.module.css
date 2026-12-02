@@ -1,0 +1,28 @@
+.wrap {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.select {
+  width: 100%;
+  max-width: 26rem;
+  height: 2.6rem;
+  border: 1px solid #d4d4d8;
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.7rem;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: #ffffff;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.16);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

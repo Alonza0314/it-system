@@ -6,7 +6,7 @@ import {
   type TaskDetail,
 } from '../../api'
 import { getCurrentUsername, getUserHeader } from '../../utils/auth'
-import { isPipelineStep } from '../../utils/task'
+import { formatTaskRunner, isPipelineStep } from '../../utils/task'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
 import RerunTaskModal from '../../components/test/RerunTaskModal'
 import { useNotifications } from '../../hooks/useNotifications'
@@ -73,6 +73,11 @@ function getQueueName(task: TaskDetail) {
   return task.status === 'running' ? 'ongoing' : 'history'
 }
 
+// The runner a task ran on, or the runner a pending task chose
+function taskRunner(task: TaskDetail) {
+  return task.runner || task.selectedRunner || ''
+}
+
 function matchesSearch(task: TaskDetail, query: string) {
   if (!query) {
     return true
@@ -82,7 +87,7 @@ function matchesSearch(task: TaskDetail, query: string) {
     `#${task.id}`,
     ...(task.nfPrList || []).map((item) => `${item.nfName} #${item.pr}`),
     ...(task.tests || []).map((test) => test.name),
-    ...(task.runner ? [task.runner] : []),
+    ...[task.runner, task.selectedRunner].filter((name): name is string => Boolean(name)),
   ]
 
   return fields.some((field) => field.toLowerCase().includes(query))
@@ -112,9 +117,9 @@ export default function HistoryPage() {
     [tasks],
   )
 
-  // tasks that are pending, or finished before the runner was recorded, have none
+  // tasks that wait for any runner, or finished before the runner was recorded, have none
   const runners = useMemo(
-    () => Array.from(new Set(tasks.flatMap((task) => (task.runner ? [task.runner] : [])))).sort((a, b) => a.localeCompare(b)),
+    () => Array.from(new Set(tasks.map(taskRunner).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
     [tasks],
   )
 
@@ -124,7 +129,7 @@ export default function HistoryPage() {
     return tasks.filter((task) => (
       (!userFilter || task.username === userFilter)
       && (!statusFilter || task.status === statusFilter)
-      && (!runnerFilter || task.runner === runnerFilter)
+      && (!runnerFilter || taskRunner(task) === runnerFilter)
       && matchesSearch(task, query)
     ))
   }, [tasks, userFilter, statusFilter, runnerFilter, search])
@@ -282,7 +287,7 @@ export default function HistoryPage() {
                           {task.status}
                         </span>
                       </td>
-                      <td>{task.runner || '-'}</td>
+                      <td>{formatTaskRunner(task.runner, task.selectedRunner) || '-'}</td>
                       <td>
                         {task.nfPrList && task.nfPrList.length > 0 ? (
                           <ul className={styles.tagList}>

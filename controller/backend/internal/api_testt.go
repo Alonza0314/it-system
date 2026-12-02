@@ -297,7 +297,7 @@ func (b *backend) handleRerunTask(c *gin.Context) {
 		return
 	}
 
-	response, errDetail := b.Processor.RerunTask(uint64Id, c.GetHeader("user"))
+	response, errDetail := b.Processor.RerunTask(uint64Id, c.GetHeader("user"), c.Query("runner"))
 	if errDetail != nil {
 		b.TestLog.Warnf("Rerun task failed for %s: %s", c.ClientIP(), errDetail.Detail)
 		c.JSON(errDetail.HttpStatus, model.ResponseRerunTask{

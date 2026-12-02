@@ -128,6 +128,10 @@ export interface RequestRunnerHeartbeat {
 export interface RequestSubmitTask {
     'tests': Array<SubmitTaskTest>;
     'nfPrList': Array<NfPr>;
+    /**
+     * Run the task only on this runner; left out or empty: any runner
+     */
+    'runner'?: string;
 }
 export interface RequestTestOutput {
     'endFlag': boolean;
@@ -155,6 +159,10 @@ export interface ResponseGetTask {
      * Runner that took the task; empty while the task is pending
      */
     'runner'?: string;
+    /**
+     * Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+     */
+    'selectedRunner'?: string;
     'status'?: ResponseGetTaskStatusEnum;
     'tests'?: Array<TestDetail>;
     'nfPrList'?: Array<NfPr>;
@@ -219,6 +227,10 @@ export interface TaskDetail {
      * Runner that took the task; empty while the task is pending
      */
     'runner'?: string;
+    /**
+     * Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+     */
+    'selectedRunner'?: string;
     'status': TaskDetailStatusEnum;
     'tests'?: Array<TestDetail>;
     'nfPrList'?: Array<NfPr>;
@@ -243,6 +255,10 @@ export interface TaskSimple {
      * Runner that took the task; empty while the task is pending
      */
     'runner'?: string;
+    /**
+     * Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+     */
+    'selectedRunner'?: string;
 }
 export interface Tenant {
     'username': string;
@@ -1049,10 +1065,11 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          * 
          * @summary Submit a new task with the testcases and NF PRs of an existing task
          * @param {number} id ID of the task to run again
+         * @param {string} [runner] Run the new task only on this runner; left out or empty: any runner
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        rerunTask: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        rerunTask: async (id: number, runner?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'id' is not null or undefined
             assertParamExists('rerunTask', 'id', id)
             const localVarPath = `/api/test/task/rerun`;
@@ -1073,6 +1090,10 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
 
             if (id !== undefined) {
                 localVarQueryParameter['id'] = id;
+            }
+
+            if (runner !== undefined) {
+                localVarQueryParameter['runner'] = runner;
             }
 
             localVarHeaderParameter['Accept'] = 'application/json';
@@ -1471,11 +1492,12 @@ export const DefaultApiFp = function(configuration?: Configuration) {
          * 
          * @summary Submit a new task with the testcases and NF PRs of an existing task
          * @param {number} id ID of the task to run again
+         * @param {string} [runner] Run the new task only on this runner; left out or empty: any runner
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async rerunTask(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MessageResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.rerunTask(id, options);
+        async rerunTask(id: number, runner?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MessageResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.rerunTask(id, runner, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.rerunTask']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -1727,11 +1749,12 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          * 
          * @summary Submit a new task with the testcases and NF PRs of an existing task
          * @param {number} id ID of the task to run again
+         * @param {string} [runner] Run the new task only on this runner; left out or empty: any runner
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        rerunTask(id: number, options?: RawAxiosRequestConfig): AxiosPromise<MessageResponse> {
-            return localVarFp.rerunTask(id, options).then((request) => request(axios, basePath));
+        rerunTask(id: number, runner?: string, options?: RawAxiosRequestConfig): AxiosPromise<MessageResponse> {
+            return localVarFp.rerunTask(id, runner, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -1989,11 +2012,12 @@ export class DefaultApi extends BaseAPI {
      * 
      * @summary Submit a new task with the testcases and NF PRs of an existing task
      * @param {number} id ID of the task to run again
+     * @param {string} [runner] Run the new task only on this runner; left out or empty: any runner
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public rerunTask(id: number, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).rerunTask(id, options).then((request) => request(this.axios, this.basePath));
+    public rerunTask(id: number, runner?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).rerunTask(id, runner, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

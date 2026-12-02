@@ -21,7 +21,7 @@ func TestTaskDetails(t *testing.T) {
 	tests := []model.Test{{Name: "TestRegistration", Script: "ci-test-it.sh"}}
 	nfPrList := []model.NfPr{{NfName: "nrf", PR: 95}, {NfName: "amf", PR: 242}}
 
-	if err := ctx.CreateTask("tester", 1777143861, tests, nfPrList); err != nil {
+	if err := ctx.CreateTask("tester", 1777143861, tests, nfPrList, ""); err != nil {
 		t.Fatalf("Failed to create task: %v", err)
 	}
 	pending := ctx.GetPendingTaskDetails()

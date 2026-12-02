@@ -16,7 +16,7 @@ func TestHistoryKeepsRunnerAcrossRestart(t *testing.T) {
 	dbPath, logPath := filepath.Join(dir, "it.db"), filepath.Join(dir, "log")
 
 	first := context.NewItContext(dbPath, logPath, 20, 30*time.Second, false, "", time.Hour, nil)
-	if err := first.CreateTask("alice", 1777143861, []model.Test{{Name: "TestRegistration", Script: "ci-test-it.sh"}}, []model.NfPr{{NfName: "amf", PR: 285}}); err != nil {
+	if err := first.CreateTask("alice", 1777143861, []model.Test{{Name: "TestRegistration", Script: "ci-test-it.sh"}}, []model.NfPr{{NfName: "amf", PR: 285}}, ""); err != nil {
 		t.Fatalf("Failed to create task: %v", err)
 	}
 	task, err := first.GetFirstPendingTaskAndMoveToOngoing("itn-r2")

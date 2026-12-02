@@ -11,11 +11,12 @@ type NfPrDto struct {
 }
 
 type TaskDto struct {
-	Id         uint64        `json:"id"`
-	Username   string        `json:"username"`
-	Status     string        `json:"status"`
-	CreateTime int64         `json:"createTime"`
-	Runner     string        `json:"runner,omitempty"`
-	Pipelines  []PipelineDto `json:"pipelines"`
-	NfPrList   []NfPrDto     `json:"nfPrList"`
+	Id             uint64        `json:"id"`
+	Username       string        `json:"username"`
+	Status         string        `json:"status"`
+	CreateTime     int64         `json:"createTime"`
+	Runner         string        `json:"runner,omitempty"`
+	SelectedRunner string        `json:"selectedRunner,omitempty"`
+	Pipelines      []PipelineDto `json:"pipelines"`
+	NfPrList       []NfPrDto     `json:"nfPrList"`
 }

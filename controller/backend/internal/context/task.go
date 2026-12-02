@@ -125,18 +125,21 @@ type task struct {
 	status     string
 	createTime int64
 	runner     string // the runner that took the task; empty while it is pending
-	pipelines  []pipeline
-	nfPrList   []nfPr
+	// selectedRunner is the only runner that may take the task; empty: any
+	selectedRunner string
+	pipelines      []pipeline
+	nfPrList       []nfPr
 }
 
-func newTask(id uint64, username string, createTime int64, pipelines []pipeline, nfPrList []nfPr) *task {
+func newTask(id uint64, username string, createTime int64, selectedRunner string, pipelines []pipeline, nfPrList []nfPr) *task {
 	return &task{
-		id:         id,
-		username:   username,
-		status:     constant.TASK_STATUS_PENDING,
-		createTime: createTime,
-		pipelines:  pipelines,
-		nfPrList:   nfPrList,
+		id:             id,
+		username:       username,
+		status:         constant.TASK_STATUS_PENDING,
+		createTime:     createTime,
+		selectedRunner: selectedRunner,
+		pipelines:      pipelines,
+		nfPrList:       nfPrList,
 	}
 }
 
@@ -158,6 +161,15 @@ func (t *task) CreateTime() int64 {
 
 func (t *task) Runner() string {
 	return t.runner
+}
+
+func (t *task) SelectedRunner() string {
+	return t.selectedRunner
+}
+
+// canRunOn reports whether runner may take the task.
+func (t *task) canRunOn(runner string) bool {
+	return t.selectedRunner == "" || t.selectedRunner == runner
 }
 
 func (t *task) Tests() []model.Test {
@@ -185,13 +197,14 @@ func (t *task) copy() task {
 	copy(nfPrListCopy, t.nfPrList)
 
 	return task{
-		id:         t.id,
-		username:   t.username,
-		status:     t.status,
-		createTime: t.createTime,
-		runner:     t.runner,
-		pipelines:  pipelineCopy,
-		nfPrList:   nfPrListCopy,
+		id:             t.id,
+		username:       t.username,
+		status:         t.status,
+		createTime:     t.createTime,
+		runner:         t.runner,
+		selectedRunner: t.selectedRunner,
+		pipelines:      pipelineCopy,
+		nfPrList:       nfPrListCopy,
 	}
 }
 
@@ -217,13 +230,14 @@ func (t *task) toDto() TaskDto {
 	}
 
 	return TaskDto{
-		Id:         t.id,
-		Username:   t.username,
-		Status:     t.status,
-		CreateTime: t.createTime,
-		Runner:     t.runner,
-		Pipelines:  pipelines,
-		NfPrList:   nfPrList,
+		Id:             t.id,
+		Username:       t.username,
+		Status:         t.status,
+		CreateTime:     t.createTime,
+		Runner:         t.runner,
+		SelectedRunner: t.selectedRunner,
+		Pipelines:      pipelines,
+		NfPrList:       nfPrList,
 	}
 }
 
@@ -233,6 +247,7 @@ func (t *task) revertDto(dto TaskDto) {
 	t.status = dto.Status
 	t.createTime = dto.CreateTime
 	t.runner = dto.Runner
+	t.selectedRunner = dto.SelectedRunner
 	t.pipelines = make([]pipeline, len(dto.Pipelines))
 	for i, p := range dto.Pipelines {
 		t.pipelines[i] = pipeline{
@@ -277,6 +292,18 @@ func (q *taskQueue) Pop() *task {
 	*q = (*q)[1:]
 
 	return t
+}
+
+// PopFirst removes and returns the first task that match accepts, or nil.
+func (q *taskQueue) PopFirst(match func(*task) bool) *task {
+	for i, t := range *q {
+		if match(t) {
+			*q = append((*q)[:i], (*q)[i+1:]...)
+			return t
+		}
+	}
+
+	return nil
 }
 
 func (q *taskQueue) RemoveById(id uint64) {
@@ -482,13 +509,13 @@ func (ctx *taskContext) getTaskById(id uint64) (*task, error) {
 	return nil, fmt.Errorf("task with id %d not found", id)
 }
 
-func (ctx *taskContext) createTask(username string, createTime int64, tests []pipeline, nfPrList []nfPr) error {
+func (ctx *taskContext) createTask(username string, createTime int64, selectedRunner string, tests []pipeline, nfPrList []nfPr) error {
 	id, err := ctx.taskIdGenerator.assignId()
 	if err != nil {
 		return err
 	}
 
-	task := newTask(id, username, createTime, tests, nfPrList)
+	task := newTask(id, username, createTime, selectedRunner, tests, nfPrList)
 
 	ctx.pendingQueueLock.Lock()
 	defer ctx.pendingQueueLock.Unlock()
@@ -498,13 +525,14 @@ func (ctx *taskContext) createTask(username string, createTime int64, tests []pi
 	return nil
 }
 
-// getFirstPendingTaskAndMoveToOngoing gives the first pending task to runner
-// and moves it to the ongoing queue.
+// getFirstPendingTaskAndMoveToOngoing gives runner the first pending task it
+// may run, and moves the task to the ongoing queue. Tasks that chose another
+// runner are skipped and keep their place in the queue.
 func (ctx *taskContext) getFirstPendingTaskAndMoveToOngoing(runner string) (*task, error) {
 	ctx.pendingQueueLock.Lock()
 	defer ctx.pendingQueueLock.Unlock()
 
-	task := ctx.pendingQueue.Pop()
+	task := ctx.pendingQueue.PopFirst(func(t *task) bool { return t.canRunOn(runner) })
 	if task == nil {
 		return nil, nil
 	}

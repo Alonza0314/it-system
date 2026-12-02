@@ -109,6 +109,12 @@
   padding: 0.72rem;
 }
 
+.runnerNote {
+  margin: 0.6rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
 .section {
   margin-top: 1.08rem;
 }

@@ -14,7 +14,10 @@ import NotificationContainer from '../../components/notifications/NotificationCo
 import Modal from '../../components/modal/modal'
 import { useNotifications } from '../../hooks/useNotifications'
 import NfPrRow, { type PrLookup, type PrOption } from '../../components/test/NfPrRow'
+import RunnerSelect from '../../components/test/RunnerSelect'
 import TaskCard from '../../components/test/TaskCard'
+import { getRunners, type Runner } from '../../api/runner'
+import { runnerNote } from '../../utils/runner'
 import { useTestcaseContext } from '../../context/testcase-context'
 import styles from './test-page.module.css'
 import { apiBasePath } from '../../utils/apiBase'
@@ -70,6 +73,10 @@ export default function TestPage() {
   const [nfPrRows, setNfPrRows] = useState<NfPrRowState[]>([{ key: 0, nf: '', pr: '' }])
   const nextNfPrRowKey = useRef(1)
   const [selectedTestcases, setSelectedTestcases] = useState<string[]>([])
+  const [runners, setRunners] = useState<Runner[]>([])
+  const [isLoadingRunners, setIsLoadingRunners] = useState(false)
+  // '' lets any runner take the task
+  const [selectedRunner, setSelectedRunner] = useState('')
   const [pendingTasks, setPendingTasks] = useState<TaskSimple[]>([])
   const [ongoingTasks, setOngoingTasks] = useState<TaskSimple[]>([])
   const [historyTasks, setHistoryTasks] = useState<TaskSimple[]>([])
@@ -117,6 +124,7 @@ export default function TestPage() {
     setPrLookupsByNf({})
     setNfPrRows([createNfPrRow()])
     setSelectedTestcases([])
+    setSelectedRunner('')
   }
 
   function createNfPrRow(): NfPrRowState {
@@ -204,6 +212,19 @@ export default function TestPage() {
     if (!nextOpen) {
       resetFormState()
       return
+    }
+
+    await loadRunners()
+  }
+
+  async function loadRunners() {
+    setIsLoadingRunners(true)
+    try {
+      setRunners(await getRunners())
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, 'Failed to load runners'))
+    } finally {
+      setIsLoadingRunners(false)
     }
   }
 
@@ -338,6 +359,7 @@ export default function TestPage() {
         nfName: row.nf,
         pr: Number(row.pr),
       })),
+      runner: selectedRunner || undefined,
     }
 
     return payload
@@ -581,6 +603,22 @@ export default function TestPage() {
               </div>
             </section>
 
+            <section className={styles.runnerPicker}>
+              <div className={styles.testcaseHeader}>
+                <h3>Runner</h3>
+                <p>Any runner takes the task, or only the runner you choose</p>
+              </div>
+              <div className={styles.runnerSelect}>
+                <RunnerSelect
+                  id="new-test-runner"
+                  runners={runners}
+                  value={selectedRunner}
+                  onChange={setSelectedRunner}
+                  isLoading={isLoadingRunners}
+                />
+              </div>
+            </section>
+
             <div className={styles.submitRow}>
               <button
                 type="button"
@@ -612,6 +650,7 @@ export default function TestPage() {
                   createTime={task.createTime}
                   status="pending"
                   runner={task.runner}
+                  selectedRunner={task.selectedRunner}
                 />
               ))
             )}
@@ -633,6 +672,7 @@ export default function TestPage() {
                   createTime={task.createTime}
                   status="ongoing"
                   runner={task.runner}
+                  selectedRunner={task.selectedRunner}
                 />
               ))
             )}
@@ -654,6 +694,7 @@ export default function TestPage() {
                   createTime={task.createTime}
                   status="history"
                   runner={task.runner}
+                  selectedRunner={task.selectedRunner}
                 />
               ))
             )}
@@ -693,6 +734,14 @@ export default function TestPage() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className={styles.confirmSection}>
+            <p className={styles.confirmLabel}>Runner</p>
+            <p className={styles.confirmText}>{confirmPayload?.runner || 'Any runner'}</p>
+            {confirmPayload?.runner && runnerNote(runners, confirmPayload.runner) && (
+              <p className={styles.confirmNote}>{runnerNote(runners, confirmPayload.runner)}</p>
+            )}
           </section>
         </div>
       </Modal>

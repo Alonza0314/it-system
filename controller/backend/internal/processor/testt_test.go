@@ -63,7 +63,7 @@ func TestRerunTask(t *testing.T) {
 	originalId := tasks.PendingTask[0].Id
 
 	t.Run("RerunCopiesTestsAndNfPrs", func(t *testing.T) {
-		if _, errDetail := p.RerunTask(originalId, "bob"); errDetail != nil {
+		if _, errDetail := p.RerunTask(originalId, "bob", ""); errDetail != nil {
 			t.Fatalf("Failed to rerun task: %s", errDetail.Detail)
 		}
 
@@ -120,14 +120,14 @@ func TestRerunTask(t *testing.T) {
 			t.Fatalf("Failed to delete testcase: %s", errDetail.Detail)
 		}
 
-		_, errDetail := p.RerunTask(originalId, "bob")
+		_, errDetail := p.RerunTask(originalId, "bob", "")
 		if errDetail == nil || errDetail.HttpStatus != http.StatusBadRequest || !strings.Contains(errDetail.Detail, "TestPaging") {
 			t.Errorf("Expected bad request naming TestPaging, got %+v", errDetail)
 		}
 	})
 
 	t.Run("RerunFailsForUnknownTask", func(t *testing.T) {
-		_, errDetail := p.RerunTask(originalId+100, "bob")
+		_, errDetail := p.RerunTask(originalId+100, "bob", "")
 		if errDetail == nil || errDetail.HttpStatus != http.StatusNotFound {
 			t.Errorf("Expected not found, got %+v", errDetail)
 		}

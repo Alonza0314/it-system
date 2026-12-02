@@ -10,13 +10,14 @@ import (
 
 func TestTaskDtoKeepsRunner(t *testing.T) {
 	orig := task{
-		id:         7,
-		username:   "alice",
-		status:     constant.TASK_STATUS_SUCCESS,
-		createTime: 1777143861,
-		runner:     "itn-r1",
-		pipelines:  []pipeline{{name: "TestRegistration", status: constant.TASK_STATUS_SUCCESS}},
-		nfPrList:   []nfPr{{nfName: "amf", pr: 285}},
+		id:             7,
+		username:       "alice",
+		status:         constant.TASK_STATUS_SUCCESS,
+		createTime:     1777143861,
+		runner:         "itn-r1",
+		selectedRunner: "itn-r1",
+		pipelines:      []pipeline{{name: "TestRegistration", status: constant.TASK_STATUS_SUCCESS}},
+		nfPrList:       []nfPr{{nfName: "amf", pr: 285}},
 	}
 
 	raw, err := json.Marshal(orig.toDto())
@@ -29,11 +30,11 @@ func TestTaskDtoKeepsRunner(t *testing.T) {
 	}
 	var got task
 	got.revertDto(dto)
-	if got.runner != "itn-r1" {
-		t.Errorf("runner after saving and loading = %q, want %q", got.runner, "itn-r1")
+	if got.runner != "itn-r1" || got.selectedRunner != "itn-r1" {
+		t.Errorf("runner, selected runner after saving and loading = %q, %q, want %q", got.runner, got.selectedRunner, "itn-r1")
 	}
-	if cp := got.copy(); cp.runner != "itn-r1" {
-		t.Errorf("runner of a copy = %q, want %q", cp.runner, "itn-r1")
+	if cp := got.copy(); cp.runner != "itn-r1" || cp.selectedRunner != "itn-r1" {
+		t.Errorf("runner, selected runner of a copy = %q, %q, want %q", cp.runner, cp.selectedRunner, "itn-r1")
 	}
 }
 
@@ -45,7 +46,7 @@ func TestTaskDtoWithoutRunner(t *testing.T) {
 	}
 	var old task
 	old.revertDto(dto)
-	if old.runner != "" || old.id != 5 || len(old.pipelines) != 1 || len(old.nfPrList) != 1 {
+	if old.runner != "" || old.selectedRunner != "" || old.id != 5 || len(old.pipelines) != 1 || len(old.nfPrList) != 1 {
 		t.Errorf("old history loaded as %+v", old)
 	}
 
@@ -53,7 +54,7 @@ func TestTaskDtoWithoutRunner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Contains(raw, []byte(`"runner"`)) {
+	if bytes.Contains(raw, []byte(`"runner"`)) || bytes.Contains(raw, []byte(`"selectedRunner"`)) {
 		t.Errorf("a task without a runner is saved with one: %s", raw)
 	}
 }
