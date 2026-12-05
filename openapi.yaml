@@ -599,6 +599,7 @@ paths:
               - nrf
               - nssf
               - pcf
+              - scp
               - smf
               - tngf
               - udm
@@ -655,6 +656,7 @@ paths:
               - nrf
               - nssf
               - pcf
+              - scp
               - smf
               - tngf
               - udm
