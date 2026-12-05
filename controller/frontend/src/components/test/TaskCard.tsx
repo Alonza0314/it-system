@@ -6,6 +6,8 @@ interface TaskCardProps {
   username: string
   createTime: number
   status: 'pending' | 'ongoing' | 'history'
+  // the runner that took the task; tasks finished before it was recorded have none
+  runner?: string
 }
 
 function formatCreateTime(unixTime: number) {
@@ -16,7 +18,7 @@ function formatCreateTime(unixTime: number) {
   return new Date(unixTime * 1000).toLocaleString()
 }
 
-export default function TaskCard({ id, username, createTime, status }: TaskCardProps) {
+export default function TaskCard({ id, username, createTime, status, runner }: TaskCardProps) {
   const navigate = useNavigate()
 
   return (
@@ -47,6 +49,7 @@ export default function TaskCard({ id, username, createTime, status }: TaskCardP
       <div className={styles.body}>
         <p><strong>User:</strong> {username || '-'}</p>
         <p><strong>Create Time:</strong> {formatCreateTime(createTime)}</p>
+        {status !== 'pending' && <p><strong>Runner:</strong> {runner || '-'}</p>}
       </div>
     </button>
   )

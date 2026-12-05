@@ -90,8 +90,23 @@ func (p *Processor) GetRunners() (*model.ResponseGetRunners, *model.ErrorDetail)
 	}, nil
 }
 
+// runnerNotRegistered answers a runner whose token is valid but whose name is
+// not registered any more, e.g. one deleted on the Runner page that still runs.
+func runnerNotRegistered() *model.ErrorDetail {
+	return &model.ErrorDetail{
+		HttpStatus: http.StatusForbidden,
+		Detail:     "Runner is not registered",
+	}
+}
+
 func (p *Processor) RunnerHeartbeat(req *model.RequestRunnerHeartbeat, runner string) (*model.ResponseRunnerHeartbeat, *model.ErrorDetail) {
-	task, err := p.itContext.GetFirstPendingTaskAndMoveToOngoing()
+	// Check the runner before taking a task: a task taken for a runner that is
+	// not registered would stay running with no runner to finish it.
+	if !p.itContext.RunnerExists(runner) {
+		return nil, runnerNotRegistered()
+	}
+
+	task, err := p.itContext.GetFirstPendingTaskAndMoveToOngoing(runner)
 	if err != nil {
 		return nil, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
@@ -101,6 +116,9 @@ func (p *Processor) RunnerHeartbeat(req *model.RequestRunnerHeartbeat, runner st
 
 	if task == nil {
 		if err := p.itContext.HeartbeatWithoutTask(runner); err != nil {
+			if errors.Is(err, context.ErrRunnerNotFound) {
+				return nil, runnerNotRegistered()
+			}
 			return nil, &model.ErrorDetail{
 				HttpStatus: http.StatusInternalServerError,
 				Detail:     fmt.Sprintf("Failed to update runner status: %v", err),
@@ -109,11 +127,12 @@ func (p *Processor) RunnerHeartbeat(req *model.RequestRunnerHeartbeat, runner st
 		return nil, nil
 	}
 
+	p.ProcLog.Infof("Runner %s took task %d", runner, task.ID())
+
+	// The task is already ongoing, so the runner gets it even if it was
+	// deleted since the check above; it can still report the task's output.
 	if err := p.itContext.HeartbeatWithTask(runner, task.ID()); err != nil {
-		return nil, &model.ErrorDetail{
-			HttpStatus: http.StatusInternalServerError,
-			Detail:     fmt.Sprintf("Failed to update runner status: %v", err),
-		}
+		p.ProcLog.Warnf("Runner %s took task %d, but its status was not updated: %v", runner, task.ID(), err)
 	}
 
 	nfPrList := make([]model.NfPr, len(task.NFPrList()))
@@ -175,6 +194,10 @@ func (p *Processor) TtestOutput(req *model.RequestTestOutput, runner string) (bo
 	}
 
 	if err := p.itContext.HeartbeatWithoutTask(runner); err != nil {
+		// a runner deleted while it ran the task has no status to update
+		if errors.Is(err, context.ErrRunnerNotFound) {
+			return canceled, nil
+		}
 		return canceled, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
 			Detail:     fmt.Sprintf("Failed to update runner status: %v", err),

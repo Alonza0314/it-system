@@ -125,8 +125,8 @@ func (ctx *ItContext) CreateTask(username string, createTime int64, tests []mode
 	return ctx.taskContext.createTask(username, createTime, convertTestsToPipelines(tests), convertNfPrListToNfPr(nfPrList))
 }
 
-func (ctx *ItContext) GetFirstPendingTaskAndMoveToOngoing() (*task, error) {
-	return ctx.taskContext.getFirstPendingTaskAndMoveToOngoing()
+func (ctx *ItContext) GetFirstPendingTaskAndMoveToOngoing(runner string) (*task, error) {
+	return ctx.taskContext.getFirstPendingTaskAndMoveToOngoing(runner)
 }
 
 // CancelTask cancels a pending or running task and reports whether it was
@@ -203,6 +203,7 @@ func convertTaskToResponseTask(tasks []task) []model.TaskSimple {
 			Id:         t.ID(),
 			Username:   t.Username(),
 			CreateTime: t.CreateTime(),
+			Runner:     t.Runner(),
 		}
 	}
 
@@ -217,6 +218,7 @@ func convertTaskToTaskDetail(tasks []task) []model.TaskDetail {
 			Username:   t.Username(),
 			Status:     t.Status(),
 			CreateTime: t.CreateTime(),
+			Runner:     t.Runner(),
 		}
 		for _, pipeline := range t.Pipelines() {
 			details[i].Tests = append(details[i].Tests, model.TestDetail{

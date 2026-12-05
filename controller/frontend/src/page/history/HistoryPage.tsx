@@ -82,6 +82,7 @@ function matchesSearch(task: TaskDetail, query: string) {
     `#${task.id}`,
     ...(task.nfPrList || []).map((item) => `${item.nfName} #${item.pr}`),
     ...(task.tests || []).map((test) => test.name),
+    ...(task.runner ? [task.runner] : []),
   ]
 
   return fields.some((field) => field.toLowerCase().includes(query))
@@ -96,6 +97,7 @@ export default function HistoryPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [userFilter, setUserFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [runnerFilter, setRunnerFilter] = useState('')
   const [search, setSearch] = useState('')
 
   const currentUsername = getCurrentUsername()
@@ -110,15 +112,22 @@ export default function HistoryPage() {
     [tasks],
   )
 
+  // tasks that are pending, or finished before the runner was recorded, have none
+  const runners = useMemo(
+    () => Array.from(new Set(tasks.flatMap((task) => (task.runner ? [task.runner] : [])))).sort((a, b) => a.localeCompare(b)),
+    [tasks],
+  )
+
   const filteredTasks = useMemo(() => {
     const query = search.trim().toLowerCase()
 
     return tasks.filter((task) => (
       (!userFilter || task.username === userFilter)
       && (!statusFilter || task.status === statusFilter)
+      && (!runnerFilter || task.runner === runnerFilter)
       && matchesSearch(task, query)
     ))
-  }, [tasks, userFilter, statusFilter, search])
+  }, [tasks, userFilter, statusFilter, runnerFilter, search])
 
   function extractErrorMessage(error: unknown, fallback: string) {
     return (
@@ -218,11 +227,21 @@ export default function HistoryPage() {
             </select>
           </label>
 
+          <label className={styles.filter}>
+            <span>Runner</span>
+            <select value={runnerFilter} onChange={(event) => setRunnerFilter(event.target.value)}>
+              <option value="">All runners</option>
+              {runners.map((runner) => (
+                <option key={runner} value={runner}>{runner}</option>
+              ))}
+            </select>
+          </label>
+
           <label className={`${styles.filter} ${styles.searchFilter}`}>
             <span>Search</span>
             <input
               type="search"
-              placeholder="Task #, NF, PR # or testcase"
+              placeholder="Task #, NF, PR #, testcase or runner"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -242,6 +261,7 @@ export default function HistoryPage() {
                   <th>User</th>
                   <th>Create Time</th>
                   <th>Status</th>
+                  <th>Runner</th>
                   <th>NF / PR</th>
                   <th>Tests</th>
                   <th>Action</th>
@@ -262,6 +282,7 @@ export default function HistoryPage() {
                           {task.status}
                         </span>
                       </td>
+                      <td>{task.runner || '-'}</td>
                       <td>
                         {task.nfPrList && task.nfPrList.length > 0 ? (
                           <ul className={styles.tagList}>

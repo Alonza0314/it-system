@@ -15,6 +15,7 @@ type TaskDto struct {
 	Username   string        `json:"username"`
 	Status     string        `json:"status"`
 	CreateTime int64         `json:"createTime"`
+	Runner     string        `json:"runner,omitempty"`
 	Pipelines  []PipelineDto `json:"pipelines"`
 	NfPrList   []NfPrDto     `json:"nfPrList"`
 }

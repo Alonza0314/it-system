@@ -225,6 +225,7 @@ func (p *Processor) GetTask(id uint64) (*model.ResponseGetTask, *model.ErrorDeta
 		Username:   task.Username(),
 		Status:     task.Status(),
 		CreateTime: task.CreateTime(),
+		Runner:     task.Runner(),
 		Tests:      testDetails,
 	}
 

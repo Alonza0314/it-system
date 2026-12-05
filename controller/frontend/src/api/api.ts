@@ -151,6 +151,10 @@ export interface ResponseGetTask {
     'id'?: number;
     'username'?: string;
     'createTime'?: number;
+    /**
+     * Runner that took the task; empty while the task is pending
+     */
+    'runner'?: string;
     'status'?: ResponseGetTaskStatusEnum;
     'tests'?: Array<TestDetail>;
     'nfPrList'?: Array<NfPr>;
@@ -211,6 +215,10 @@ export interface TaskDetail {
     'id': number;
     'username': string;
     'createTime': number;
+    /**
+     * Runner that took the task; empty while the task is pending
+     */
+    'runner'?: string;
     'status': TaskDetailStatusEnum;
     'tests'?: Array<TestDetail>;
     'nfPrList'?: Array<NfPr>;
@@ -231,6 +239,10 @@ export interface TaskSimple {
     'id': number;
     'username': string;
     'createTime': number;
+    /**
+     * Runner that took the task; empty while the task is pending
+     */
+    'runner'?: string;
 }
 export interface Tenant {
     'username': string;

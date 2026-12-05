@@ -1,6 +1,12 @@
 package notify
 
-import "testing"
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
 
 func TestFormatNfPrSummary(t *testing.T) {
 	testCases := []struct {
@@ -58,5 +64,38 @@ func TestFormatNfPrDetails(t *testing.T) {
 
 	if actual != expected {
 		t.Fatalf("expected %q, got %q", expected, actual)
+	}
+}
+
+func TestSendTaskNotificationNamesTheRunner(t *testing.T) {
+	cases := []struct {
+		name   string
+		runner string
+		want   string
+	}{
+		{"runner", "itn-r1", "\nRunner: itn-r1\n"},
+		{"no runner", "", "\nRunner: -\n"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var got discordPayload
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+					t.Errorf("decode payload: %v", err)
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer server.Close()
+
+			err := SendTaskNotification(server.URL, 812, "alice", "123456789012345678", "success", tc.runner,
+				[]PipelineResult{{Name: "TestRegistration", Status: "success"}}, []NfPrResult{{NfName: "amf", PR: 285}})
+			if err != nil {
+				t.Fatalf("SendTaskNotification: %v", err)
+			}
+			if !strings.Contains(got.Content, tc.want) {
+				t.Errorf("content %q does not contain %q", got.Content, tc.want)
+			}
+		})
 	}
 }

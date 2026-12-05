@@ -30,7 +30,7 @@ func TestTaskDetails(t *testing.T) {
 	}
 	id := pending[len(pending)-1].Id
 
-	checkDetail := func(queue string, details []model.TaskDetail, expectedStatus string) {
+	checkDetail := func(queue string, details []model.TaskDetail, expectedStatus, expectedRunner string) {
 		t.Helper()
 
 		detail := findTaskDetail(details, id)
@@ -42,6 +42,9 @@ func TestTaskDetails(t *testing.T) {
 		}
 		if detail.Status != expectedStatus {
 			t.Errorf("%s: expected status %s, got %s", queue, expectedStatus, detail.Status)
+		}
+		if detail.Runner != expectedRunner {
+			t.Errorf("%s: expected runner %q, got %q", queue, expectedRunner, detail.Runner)
 		}
 		if !reflect.DeepEqual(detail.NFPrList, nfPrList) {
 			t.Errorf("%s: expected NF PR list %v, got %v", queue, nfPrList, detail.NFPrList)
@@ -63,17 +66,17 @@ func TestTaskDetails(t *testing.T) {
 		}
 	}
 
-	checkDetail("pending", pending, constant.TASK_STATUS_PENDING)
+	checkDetail("pending", pending, constant.TASK_STATUS_PENDING, "")
 
-	task, err := ctx.GetFirstPendingTaskAndMoveToOngoing()
+	task, err := ctx.GetFirstPendingTaskAndMoveToOngoing("runner-1")
 	if err != nil || task == nil || task.ID() != id {
 		t.Fatalf("Failed to move task %d to ongoing: task %v, error %v", id, task, err)
 	}
-	checkDetail("ongoing", ctx.GetOngoingTaskDetails(), constant.TASK_STATUS_RUNNING)
+	checkDetail("ongoing", ctx.GetOngoingTaskDetails(), constant.TASK_STATUS_RUNNING, "runner-1")
 
 	if err := ctx.TtestOutputEnd(id); err != nil {
 		t.Fatalf("Failed to move task to history: %v", err)
 	}
 	// None of the tests ran, so the task ends as failed
-	checkDetail("history", ctx.GetHistoryTaskDetails(), constant.TASK_STATUS_FAILED)
+	checkDetail("history", ctx.GetHistoryTaskDetails(), constant.TASK_STATUS_FAILED, "runner-1")
 }

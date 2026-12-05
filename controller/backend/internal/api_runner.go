@@ -123,8 +123,21 @@ func (b *backend) handleGetRunners(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
+// runnerName returns the name in the token of the runner that sent the
+// request, as the runner terminal does. The user header comes from the
+// runner's own config; it is only logged when it differs.
+func (b *backend) runnerName(c *gin.Context) string {
+	runner, _ := claimsUser(c)
+	if header := c.GetHeader("user"); header != runner {
+		b.RunLog.Warnf("Runner %s from %s sent the user header %q; using the name in its token", runner, c.ClientIP(), header)
+	}
+
+	return runner
+}
+
 func (b *backend) handleRunnerHeartbeat(c *gin.Context) {
-	b.RunLog.Infof("Runner Heartbeat request from %s, runner: %s", c.ClientIP(), c.GetHeader("user"))
+	runner := b.runnerName(c)
+	b.RunLog.Infof("Runner Heartbeat request from %s, runner: %s", c.ClientIP(), runner)
 
 	var req model.RequestRunnerHeartbeat
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -135,7 +148,7 @@ func (b *backend) handleRunnerHeartbeat(c *gin.Context) {
 		return
 	}
 
-	response, errDetail := b.Processor.RunnerHeartbeat(&req, c.GetHeader("user"))
+	response, errDetail := b.Processor.RunnerHeartbeat(&req, runner)
 	if errDetail != nil {
 		b.RunLog.Errorf("Runner Heartbeat failed for %s: %s", c.ClientIP(), errDetail.Detail)
 		c.JSON(errDetail.HttpStatus, model.ResponseRunnerHeartbeat{
@@ -154,7 +167,8 @@ func (b *backend) handleRunnerHeartbeat(c *gin.Context) {
 }
 
 func (b *backend) handleTestOutput(c *gin.Context) {
-	b.RunLog.Infof("Test Output request from %s, runner: %s", c.ClientIP(), c.GetHeader("user"))
+	runner := b.runnerName(c)
+	b.RunLog.Infof("Test Output request from %s, runner: %s", c.ClientIP(), runner)
 
 	var req model.RequestTestOutput
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -165,7 +179,7 @@ func (b *backend) handleTestOutput(c *gin.Context) {
 		return
 	}
 
-	canceled, errDetail := b.Processor.TtestOutput(&req, c.GetHeader("user"))
+	canceled, errDetail := b.Processor.TtestOutput(&req, runner)
 	if errDetail != nil {
 		b.RunLog.Errorf("Test Output failed for %s: %s", c.ClientIP(), errDetail.Detail)
 		c.JSON(errDetail.HttpStatus, model.ResponseRunnerTestOutput{
@@ -175,7 +189,7 @@ func (b *backend) handleTestOutput(c *gin.Context) {
 	}
 
 	if canceled {
-		b.RunLog.Infof("Task %d is not running any more, telling runner %s to stop it", req.Id, c.GetHeader("user"))
+		b.RunLog.Infof("Task %d is not running any more, telling runner %s to stop it", req.Id, runner)
 		c.Header(constant.TASK_CANCELED_HEADER, strconv.FormatUint(req.Id, 10))
 	} else {
 		b.RunLog.Infof("Test Output successful for %s", c.ClientIP())

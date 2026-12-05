@@ -2,11 +2,17 @@ package context
 
 import (
 	cctx "context"
+	"errors"
+	"fmt"
 	"sync"
 	"time"
 
 	"github.com/Alonza0314/it-system/controller/backend/constant"
 )
+
+// ErrRunnerNotFound means no runner is registered with the given name, for
+// example a runner that was deleted but still runs with its old token.
+var ErrRunnerNotFound = errors.New("runner not registered")
 
 type runnerWithoutLock struct {
 	name           string
@@ -210,7 +216,11 @@ func (ctx *runnerContext) heartbeatWithoutTask(name string) error {
 	ctx.rwLock.Lock()
 	defer ctx.rwLock.Unlock()
 
-	ctx.runners[name].setIdle()
+	r, exists := ctx.runners[name]
+	if !exists {
+		return fmt.Errorf("runner %s: %w", name, ErrRunnerNotFound)
+	}
+	r.setIdle()
 
 	return nil
 }
@@ -219,7 +229,11 @@ func (ctx *runnerContext) heartbeatWithTask(name string, taskId uint64) error {
 	ctx.rwLock.Lock()
 	defer ctx.rwLock.Unlock()
 
-	ctx.runners[name].setRunning(taskId)
+	r, exists := ctx.runners[name]
+	if !exists {
+		return fmt.Errorf("runner %s: %w", name, ErrRunnerNotFound)
+	}
+	r.setRunning(taskId)
 
 	return nil
 }

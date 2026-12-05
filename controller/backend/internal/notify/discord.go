@@ -148,7 +148,7 @@ func formatNfPrDetails(nfPrList []NfPrResult) string {
 
 // SendTaskNotification posts a new thread to a Discord Forum channel via Webhook.
 // userDiscordId is expected to be the Discord user ID (snowflake) for @mention to work.
-func SendTaskNotification(webhookURL string, taskID uint64, username, userDiscordId, status string, pipelines []PipelineResult, nfPrList []NfPrResult) error {
+func SendTaskNotification(webhookURL string, taskID uint64, username, userDiscordId, status, runner string, pipelines []PipelineResult, nfPrList []NfPrResult) error {
 	emoji := statusEmoji(status)
 	statusUpper := strings.ToUpper(status)
 
@@ -172,10 +172,15 @@ func SendTaskNotification(webhookURL string, taskID uint64, username, userDiscor
 		details = "- (No test items)"
 	}
 
+	if strings.TrimSpace(runner) == "" {
+		runner = "-"
+	}
+
 	content = fmt.Sprintf(
-		"%s\n\nTask #%d is done.\nFetched PRs:\n%s\n\nResult: %s %s\n\nPipeline:\n%s",
+		"%s\n\nTask #%d is done.\nRunner: %s\nFetched PRs:\n%s\n\nResult: %s %s\n\nPipeline:\n%s",
 		content,
 		taskID,
+		runner,
 		formatNfPrDetails(nfPrList),
 		emoji,
 		statusText(status),
