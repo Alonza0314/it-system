@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { formatTaskRunner } from '../../utils/task'
 import styles from './task-card.module.css'
 
 interface TaskCardProps {
@@ -8,6 +9,8 @@ interface TaskCardProps {
   status: 'pending' | 'ongoing' | 'history'
   // the runner that took the task; tasks finished before it was recorded have none
   runner?: string
+  // the only runner that may take the task, when the user chose one
+  selectedRunner?: string
 }
 
 function formatCreateTime(unixTime: number) {
@@ -18,8 +21,9 @@ function formatCreateTime(unixTime: number) {
   return new Date(unixTime * 1000).toLocaleString()
 }
 
-export default function TaskCard({ id, username, createTime, status, runner }: TaskCardProps) {
+export default function TaskCard({ id, username, createTime, status, runner, selectedRunner }: TaskCardProps) {
   const navigate = useNavigate()
+  const runnerText = formatTaskRunner(runner, selectedRunner)
 
   return (
     <button
@@ -49,7 +53,7 @@ export default function TaskCard({ id, username, createTime, status, runner }: T
       <div className={styles.body}>
         <p><strong>User:</strong> {username || '-'}</p>
         <p><strong>Create Time:</strong> {formatCreateTime(createTime)}</p>
-        {status !== 'pending' && <p><strong>Runner:</strong> {runner || '-'}</p>}
+        {(runnerText || status !== 'pending') && <p><strong>Runner:</strong> {runnerText || '-'}</p>}
       </div>
     </button>
   )

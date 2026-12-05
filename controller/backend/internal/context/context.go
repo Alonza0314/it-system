@@ -121,8 +121,10 @@ func (ctx *ItContext) GetTask(id uint64) (*task, error) {
 	return ctx.taskContext.getTaskById(id)
 }
 
-func (ctx *ItContext) CreateTask(username string, createTime int64, tests []model.Test, nfPrList []model.NfPr) error {
-	return ctx.taskContext.createTask(username, createTime, convertTestsToPipelines(tests), convertNfPrListToNfPr(nfPrList))
+// CreateTask adds a pending task. With selectedRunner set, only that runner
+// takes it.
+func (ctx *ItContext) CreateTask(username string, createTime int64, tests []model.Test, nfPrList []model.NfPr, selectedRunner string) error {
+	return ctx.taskContext.createTask(username, createTime, selectedRunner, convertTestsToPipelines(tests), convertNfPrListToNfPr(nfPrList))
 }
 
 func (ctx *ItContext) GetFirstPendingTaskAndMoveToOngoing(runner string) (*task, error) {
@@ -200,10 +202,11 @@ func convertTaskToResponseTask(tasks []task) []model.TaskSimple {
 	simpleTasks := make([]model.TaskSimple, len(tasks))
 	for i, t := range tasks {
 		simpleTasks[i] = model.TaskSimple{
-			Id:         t.ID(),
-			Username:   t.Username(),
-			CreateTime: t.CreateTime(),
-			Runner:     t.Runner(),
+			Id:             t.ID(),
+			Username:       t.Username(),
+			CreateTime:     t.CreateTime(),
+			Runner:         t.Runner(),
+			SelectedRunner: t.SelectedRunner(),
 		}
 	}
 
@@ -214,11 +217,12 @@ func convertTaskToTaskDetail(tasks []task) []model.TaskDetail {
 	details := make([]model.TaskDetail, len(tasks))
 	for i, t := range tasks {
 		details[i] = model.TaskDetail{
-			Id:         t.ID(),
-			Username:   t.Username(),
-			Status:     t.Status(),
-			CreateTime: t.CreateTime(),
-			Runner:     t.Runner(),
+			Id:             t.ID(),
+			Username:       t.Username(),
+			Status:         t.Status(),
+			CreateTime:     t.CreateTime(),
+			Runner:         t.Runner(),
+			SelectedRunner: t.SelectedRunner(),
 		}
 		for _, pipeline := range t.Pipelines() {
 			details[i].Tests = append(details[i].Tests, model.TestDetail{

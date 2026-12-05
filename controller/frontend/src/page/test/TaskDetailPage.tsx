@@ -8,6 +8,9 @@ import {
   type ResponseGetTask,
 } from '../../api'
 import { getUserHeader } from '../../utils/auth'
+import { getRunners } from '../../api/runner'
+import { runnerNote } from '../../utils/runner'
+import { formatTaskRunner } from '../../utils/task'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
 import LogBrief, { hasLogProblem } from '../../components/test/LogBrief'
 import { useNotifications } from '../../hooks/useNotifications'
@@ -211,6 +214,8 @@ export default function TaskDetailPage() {
   const { errors, successes, addError, addSuccess, removeNotification } = useNotifications()
 
   const [task, setTask] = useState<ResponseGetTask | null>(null)
+  // why a pending task that chose a runner still waits, e.g. the runner is offline
+  const [runnerWaitNote, setRunnerWaitNote] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
@@ -287,6 +292,17 @@ export default function TaskDetailPage() {
       })
       setTask(response.data)
       isPollFailing.current = false
+
+      const waitingFor = response.data.status === ResponseGetTaskStatusEnum.Pending ? response.data.selectedRunner : undefined
+      if (waitingFor) {
+        try {
+          setRunnerWaitNote(runnerNote(await getRunners(), waitingFor))
+        } catch {
+          setRunnerWaitNote('')
+        }
+      } else {
+        setRunnerWaitNote('')
+      }
     } catch (error: unknown) {
       const message =
         typeof error === 'object' &&
@@ -488,8 +504,12 @@ export default function TaskDetailPage() {
               <p><strong>ID:</strong> {task?.id ?? '-'}</p>
               <p><strong>Username:</strong> {task?.username || '-'}</p>
               <p><strong>Create Time:</strong> {formatCreateTime(task?.createTime)}</p>
-              <p><strong>Runner:</strong> {task?.runner || (taskStatus === 'pending' ? 'Not started' : '-')}</p>
+              <p>
+                <strong>Runner:</strong>{' '}
+                {formatTaskRunner(task?.runner, task?.selectedRunner) || (taskStatus === 'pending' ? 'Not started' : '-')}
+              </p>
             </div>
+            {taskStatus === 'pending' && runnerWaitNote && <p className={styles.runnerNote}>{runnerWaitNote}</p>}
 
             <section className={styles.section}>
               <h3>NF PR List</h3>

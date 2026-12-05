@@ -1,19 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Configuration,
   DefaultApi,
   type NfPr,
   type TestDetail,
 } from '../../api'
+import { getRunners, type Runner } from '../../api/runner'
 import { getUserHeader } from '../../utils/auth'
 import { isPipelineStep } from '../../utils/task'
 import Modal from '../modal/modal'
+import RunnerSelect from './RunnerSelect'
 import styles from './rerun-task-modal.module.css'
 import { apiBasePath } from '../../utils/apiBase'
 
 interface RerunTaskModalProps {
   // The task to run again; the modal is closed when it is null
-  task: { id?: number; tests?: TestDetail[]; nfPrList?: NfPr[] } | null
+  task: { id?: number; tests?: TestDetail[]; nfPrList?: NfPr[]; selectedRunner?: string } | null
   onClose: () => void
   onSuccess: (message: string) => void
   onError: (message: string) => void
@@ -21,13 +23,48 @@ interface RerunTaskModalProps {
 
 export default function RerunTaskModal({ task, onClose, onSuccess, onError }: RerunTaskModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // null until the runner list is loaded
+  const [runners, setRunners] = useState<Runner[] | null>(null)
+  // The runner picked for the task the modal is open for. Until one is picked,
+  // the new task goes to the runner the task chose.
+  const [choice, setChoice] = useState<{ taskId?: number; runner: string } | null>(null)
+  const isOpen = task !== null
+  const runner = choice && choice.taskId === task?.id ? choice.runner : (task?.selectedRunner || '')
 
   const api = useMemo(() => new DefaultApi(new Configuration({
     basePath: apiBasePath,
     accessToken: () => localStorage.getItem('token') || '',
   })), [])
 
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    let active = true
+    getRunners()
+      .then((list) => {
+        if (active) {
+          setRunners(list)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          onError('Failed to load runners')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [isOpen, onError])
+
   const testcases = (task?.tests || []).filter((test) => !isPipelineStep(test.name))
+
+  function handleClose() {
+    setChoice(null)
+    onClose()
+  }
 
   async function handleRerun() {
     if (!task?.id) {
@@ -36,11 +73,11 @@ export default function RerunTaskModal({ task, onClose, onSuccess, onError }: Re
 
     setIsSubmitting(true)
     try {
-      const response = await api.rerunTask(task.id, {
+      const response = await api.rerunTask(task.id, runner || undefined, {
         headers: getUserHeader(),
       })
       onSuccess(response.data.message || `Task ${task.id} submitted again`)
-      onClose()
+      handleClose()
     } catch (error: unknown) {
       const message =
         typeof error === 'object' &&
@@ -57,8 +94,8 @@ export default function RerunTaskModal({ task, onClose, onSuccess, onError }: Re
 
   return (
     <Modal
-      isOpen={task !== null}
-      onClose={onClose}
+      isOpen={isOpen}
+      onClose={handleClose}
       title={`Re-run Task #${task?.id ?? '-'}`}
       onSubmit={handleRerun}
       submitText={isSubmitting ? 'Submitting...' : 'Confirm Re-run'}
@@ -92,6 +129,17 @@ export default function RerunTaskModal({ task, onClose, onSuccess, onError }: Re
           ) : (
             <p className={styles.empty}>No NF PR</p>
           )}
+        </section>
+
+        <section className={styles.section}>
+          <p className={styles.label}>Runner</p>
+          <RunnerSelect
+            id="rerun-runner"
+            runners={runners || []}
+            value={runner}
+            onChange={(value) => setChoice({ taskId: task?.id, runner: value })}
+            isLoading={runners === null}
+          />
         </section>
       </div>
     </Modal>

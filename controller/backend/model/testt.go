@@ -37,21 +37,23 @@ type ResponseGetTasks struct {
 }
 
 type TaskSimple struct {
-	Id         uint64 `json:"id" binding:"required"`
-	Username   string `json:"username" binding:"required"`
-	CreateTime int64  `json:"createTime" binding:"required"`
-	Runner     string `json:"runner,omitempty"`
+	Id             uint64 `json:"id" binding:"required"`
+	Username       string `json:"username" binding:"required"`
+	CreateTime     int64  `json:"createTime" binding:"required"`
+	Runner         string `json:"runner,omitempty"`
+	SelectedRunner string `json:"selectedRunner,omitempty"`
 }
 
 type ResponseGetTask struct {
-	Message    string       `json:"message" binding:"required"`
-	Id         uint64       `json:"id,omitempty"`
-	Username   string       `json:"username,omitempty"`
-	Status     string       `json:"status,omitempty"`
-	CreateTime int64        `json:"createTime,omitempty"`
-	Runner     string       `json:"runner,omitempty"`
-	Tests      []TestDetail `json:"tests,omitempty"`
-	NFPrList   []NfPr       `json:"nfPrList,omitempty"`
+	Message        string       `json:"message" binding:"required"`
+	Id             uint64       `json:"id,omitempty"`
+	Username       string       `json:"username,omitempty"`
+	Status         string       `json:"status,omitempty"`
+	CreateTime     int64        `json:"createTime,omitempty"`
+	Runner         string       `json:"runner,omitempty"`
+	SelectedRunner string       `json:"selectedRunner,omitempty"`
+	Tests          []TestDetail `json:"tests,omitempty"`
+	NFPrList       []NfPr       `json:"nfPrList,omitempty"`
 }
 
 type TestDetail struct {
@@ -62,6 +64,8 @@ type TestDetail struct {
 type RequestSubmitTask struct {
 	Tests    []Test `json:"tests" binding:"required"`
 	NFPrList []NfPr `json:"nfPrList" binding:"required"`
+	// Runner is the only runner that may take the task; empty: any runner
+	Runner string `json:"runner,omitempty"`
 }
 
 type Test struct {
@@ -98,13 +102,14 @@ type ResponseGetTasksDetail struct {
 }
 
 type TaskDetail struct {
-	Id         uint64       `json:"id" binding:"required"`
-	Username   string       `json:"username" binding:"required"`
-	Status     string       `json:"status" binding:"required"`
-	CreateTime int64        `json:"createTime" binding:"required"`
-	Runner     string       `json:"runner,omitempty"`
-	Tests      []TestDetail `json:"tests,omitempty"`
-	NFPrList   []NfPr       `json:"nfPrList,omitempty"`
+	Id             uint64       `json:"id" binding:"required"`
+	Username       string       `json:"username" binding:"required"`
+	Status         string       `json:"status" binding:"required"`
+	CreateTime     int64        `json:"createTime" binding:"required"`
+	Runner         string       `json:"runner,omitempty"`
+	SelectedRunner string       `json:"selectedRunner,omitempty"`
+	Tests          []TestDetail `json:"tests,omitempty"`
+	NFPrList       []NfPr       `json:"nfPrList,omitempty"`
 }
 
 type ResponseGetTestLog struct {

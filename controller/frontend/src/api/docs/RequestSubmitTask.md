@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **tests** | [**Array&lt;SubmitTaskTest&gt;**](SubmitTaskTest.md) |  | [default to undefined]
 **nfPrList** | [**Array&lt;NfPr&gt;**](NfPr.md) |  | [default to undefined]
+**runner** | **string** | Run the task only on this runner; left out or empty: any runner | [optional] [default to undefined]
 
 ## Example
 
@@ -16,6 +17,7 @@ import { RequestSubmitTask } from './api';
 const instance: RequestSubmitTask = {
     tests,
     nfPrList,
+    runner,
 };
 ```
 

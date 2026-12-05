@@ -9,6 +9,7 @@ Name | Type | Description | Notes
 **username** | **string** |  | [default to undefined]
 **createTime** | **number** |  | [default to undefined]
 **runner** | **string** | Runner that took the task; empty while the task is pending | [optional] [default to undefined]
+**selectedRunner** | **string** | Runner chosen when the task was submitted, the only one that may take it; empty: any runner | [optional] [default to undefined]
 
 ## Example
 
@@ -20,6 +21,7 @@ const instance: TaskSimple = {
     username,
     createTime,
     runner,
+    selectedRunner,
 };
 ```
 

@@ -220,13 +220,14 @@ func (p *Processor) GetTask(id uint64) (*model.ResponseGetTask, *model.ErrorDeta
 	}
 
 	response := &model.ResponseGetTask{
-		Message:    "Task retrieved successfully",
-		Id:         task.ID(),
-		Username:   task.Username(),
-		Status:     task.Status(),
-		CreateTime: task.CreateTime(),
-		Runner:     task.Runner(),
-		Tests:      testDetails,
+		Message:        "Task retrieved successfully",
+		Id:             task.ID(),
+		Username:       task.Username(),
+		Status:         task.Status(),
+		CreateTime:     task.CreateTime(),
+		Runner:         task.Runner(),
+		SelectedRunner: task.SelectedRunner(),
+		Tests:          testDetails,
 	}
 
 	for _, nfPr := range task.NFPrList() {
@@ -272,8 +273,17 @@ func (p *Processor) SubmitTask(req *model.RequestSubmitTask, username string) (*
 		}
 	}
 
+	// A task that chose a runner waits for it, so the runner must be
+	// registered. It may be offline: a runner that reboots comes back.
+	if req.Runner != "" && !p.itContext.RunnerExists(req.Runner) {
+		return nil, &model.ErrorDetail{
+			HttpStatus: http.StatusBadRequest,
+			Detail:     fmt.Sprintf("Runner not found: %s", req.Runner),
+		}
+	}
+
 	nowTime := time.Now().Unix()
-	if err := p.itContext.CreateTask(username, nowTime, tests, req.NFPrList); err != nil {
+	if err := p.itContext.CreateTask(username, nowTime, tests, req.NFPrList, req.Runner); err != nil {
 		return nil, &model.ErrorDetail{
 			HttpStatus: http.StatusInternalServerError,
 			Detail:     fmt.Sprintf("Failed to create task: %v", err),
@@ -317,8 +327,9 @@ func duplicateNfs(nfPrList []model.NfPr) []string {
 // RerunTask submits a new task, owned by username, with the testcases and
 // NF PRs of task id. Scripts come from the current testcases instead of the
 // original task: the runner always tests the latest ci-test, and history
-// tasks loaded from the database do not keep their scripts.
-func (p *Processor) RerunTask(id uint64, username string) (*model.ResponseRerunTask, *model.ErrorDetail) {
+// tasks loaded from the database do not keep their scripts. With runner set,
+// only that runner takes the new task; otherwise any runner does.
+func (p *Processor) RerunTask(id uint64, username, runner string) (*model.ResponseRerunTask, *model.ErrorDetail) {
 	task, err := p.itContext.GetTask(id)
 	if err != nil {
 		return nil, &model.ErrorDetail{
@@ -332,7 +343,7 @@ func (p *Processor) RerunTask(id uint64, username string) (*model.ResponseRerunT
 		return nil, errDetail
 	}
 
-	req := &model.RequestSubmitTask{}
+	req := &model.RequestSubmitTask{Runner: runner}
 	missing := make([]string, 0)
 	for _, pipeline := range task.Pipelines() {
 		switch pipeline.Name() {

@@ -1073,9 +1073,11 @@ const configuration = new Configuration();
 const apiInstance = new DefaultApi(configuration);
 
 let id: number; //ID of the task to run again (default to undefined)
+let runner: string; //Run the new task only on this runner; left out or empty: any runner (optional) (default to undefined)
 
 const { status, data } = await apiInstance.rerunTask(
-    id
+    id,
+    runner
 );
 ```
 
@@ -1084,6 +1086,7 @@ const { status, data } = await apiInstance.rerunTask(
 |Name | Type | Description  | Notes|
 |------------- | ------------- | ------------- | -------------|
 | **id** | [**number**] | ID of the task to run again | defaults to undefined|
+| **runner** | [**string**] | Run the new task only on this runner; left out or empty: any runner | (optional) defaults to undefined|
 
 
 ### Return type

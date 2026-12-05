@@ -98,7 +98,7 @@ func TestRerunTaskRejectsDuplicateNf(t *testing.T) {
 	tasks, _ := p.GetTasks()
 	id := tasks.PendingTask[0].Id
 
-	_, errDetail := p.RerunTask(id, "bob")
+	_, errDetail := p.RerunTask(id, "bob", "")
 	if errDetail == nil || errDetail.HttpStatus != http.StatusBadRequest || errDetail.Detail != "NF selected more than once: udr" {
 		t.Errorf("Expected bad request naming udr, got %+v", errDetail)
 	}

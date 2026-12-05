@@ -273,6 +273,13 @@ paths:
             format: uint64
             minimum: 1
             example: 1
+        - name: runner
+          in: query
+          description: Run the new task only on this runner; left out or empty: any runner
+          required: false
+          schema:
+            type: string
+            example: itn-r1
       responses:
         '200':
           description: OK
@@ -1091,6 +1098,10 @@ components:
           type: string
           description: Runner that took the task; empty while the task is pending
           example: itn-r1
+        selectedRunner:
+          type: string
+          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+          example: itn-r1
     NfPr:
       type: object
       required:
@@ -1145,6 +1156,10 @@ components:
         runner:
           type: string
           description: Runner that took the task; empty while the task is pending
+          example: itn-r1
+        selectedRunner:
+          type: string
+          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
           example: itn-r1
         status:
           type: string
@@ -1206,6 +1221,10 @@ components:
         runner:
           type: string
           description: Runner that took the task; empty while the task is pending
+          example: itn-r1
+        selectedRunner:
+          type: string
+          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
           example: itn-r1
         status:
           type: string
@@ -1318,6 +1337,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NfPr'
+        runner:
+          type: string
+          description: Run the task only on this runner; left out or empty: any runner
+          example: itn-r1
     AddTestcasesRequest:
       type: object
       required:
