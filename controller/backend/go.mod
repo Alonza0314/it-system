@@ -4,7 +4,7 @@ go 1.26.2
 
 require (
 	github.com/Alonza0314/logger-go/v2 v2.1.0
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/free-ran-ue/util v0.0.4
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
