@@ -38,6 +38,7 @@ const NF_ORDER: NfDef[] = [
   { label: 'NRF', apiName: 'nrf' },
   { label: 'NSSF', apiName: 'nssf' },
   { label: 'PCF', apiName: 'pcf' },
+  { label: 'SCP', apiName: 'scp' },
   { label: 'SMF', apiName: 'smf' },
   { label: 'TNGF', apiName: 'tngf' },
   { label: 'UDM', apiName: 'udm' },
