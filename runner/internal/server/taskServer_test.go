@@ -155,3 +155,45 @@ func TestFetchNfPrCheckoutPaths(t *testing.T) {
 		t.Errorf("output does not match %q:\n%s", want, output)
 	}
 }
+
+// fetch_prs no longer runs go mod tidy in free5gc's test module, which
+// free5gc removed on 2026-11-30 and ci-test does not use: a free5gc PR with
+// another PR used to fail there. A free5gc PR branched off before the
+// removal still has the module, and go does not run there either.
+func TestFetchNfPrFree5gcPrWithNfPr(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		testModule bool
+	}{
+		{name: "NoTestModule"},
+		{name: "OldTestModule", testModule: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f5gcDir := filepath.Join(t.TempDir(), constant.FREE5GC_REPO)
+			if err := os.MkdirAll(filepath.Join(f5gcDir, "NFs", "amf"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if c.testModule {
+				if err := os.MkdirAll(filepath.Join(f5gcDir, "test"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(f5gcDir, "test", "go.mod"), []byte("module test\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			calls := fakeCommands(t, map[string]string{"git": "true", "go": "true"})
+			s := newTestTaskServer(t)
+			output, err := s.fetchNfPr(context.Background(), []model.NfPr{{NfName: "free5gc", PR: 1}, {NfName: "amf", PR: 2}}, f5gcDir)
+			if err != nil {
+				t.Fatalf("fetchNfPr: %v\n%s", err, output)
+			}
+			if got := readCalls(t, calls); strings.Contains(got, "go ") {
+				t.Errorf("go ran:\n%s", got)
+			}
+			if strings.Contains(output, "test module") {
+				t.Errorf("output mentions the test module:\n%s", output)
+			}
+		})
+	}
+}
