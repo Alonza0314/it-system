@@ -38,6 +38,7 @@ const (
 	NRF                         = "nrf"
 	NSSF                        = "nssf"
 	PCF                         = "pcf"
+	SCP                         = "scp"
 	SMF                         = "smf"
 	TNGF                        = "tngf"
 	UDM                         = "udm"
@@ -47,7 +48,7 @@ const (
 	WEBCONSOLE                  = "webconsole"
 )
 
-var NF_LIST = []string{FREE5GC, AMF, AUSF, BSF, CHF, N3IWF, NEF, NRF, NSSF, PCF, SMF, TNGF, UDM, UDR, UPF, WEBCONSOLE}
+var NF_LIST = []string{FREE5GC, AMF, AUSF, BSF, CHF, N3IWF, NEF, NRF, NSSF, PCF, SCP, SMF, TNGF, UDM, UDR, UPF, WEBCONSOLE}
 
 // db
 const (

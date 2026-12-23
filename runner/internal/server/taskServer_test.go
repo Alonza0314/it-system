@@ -130,6 +130,7 @@ func TestFetchNfPrCheckoutPaths(t *testing.T) {
 		pr         int
 	}{
 		{"amf", "NFs/amf", 242},
+		{"scp", "NFs/scp", 11},
 		{"webconsole", "webconsole", 7},
 	} {
 		origin := newOriginWithPR(t, root, sub.name, sub.pr)
@@ -137,13 +138,14 @@ func TestFetchNfPrCheckoutPaths(t *testing.T) {
 	}
 
 	s := &taskServer{RunnerLogger: logger.NewRunnerLogger(loggergoUtil.LEVEL_STRING_ERROR, "", true)}
-	output, err := s.fetchNfPr(context.Background(), []model.NfPr{{NfName: "amf", PR: 242}, {NfName: "webconsole", PR: 7}}, f5gcDir)
+	output, err := s.fetchNfPr(context.Background(), []model.NfPr{{NfName: "amf", PR: 242}, {NfName: "scp", PR: 11}, {NfName: "webconsole", PR: 7}}, f5gcDir)
 	if err != nil {
 		t.Fatalf("fetchNfPr: %v\n%s", err, output)
 	}
 
 	for _, c := range []struct{ path, want string }{
 		{"NFs/amf", "amf pull request"},
+		{"NFs/scp", "scp pull request"},
 		{"webconsole", "webconsole pull request"},
 	} {
 		if got := gitHead(t, filepath.Join(f5gcDir, c.path)); got != c.want {
@@ -151,8 +153,13 @@ func TestFetchNfPrCheckoutPaths(t *testing.T) {
 		}
 	}
 
-	if want := `(?m)^webconsole +[0-9a-f]{7,} webconsole pull request \(PR #7\)$`; !regexp.MustCompile(want).MatchString(output) {
-		t.Errorf("output does not match %q:\n%s", want, output)
+	for _, want := range []string{
+		`(?m)^NFs/scp +[0-9a-f]{7,} scp pull request \(PR #11\)$`,
+		`(?m)^webconsole +[0-9a-f]{7,} webconsole pull request \(PR #7\)$`,
+	} {
+		if !regexp.MustCompile(want).MatchString(output) {
+			t.Errorf("output does not match %q:\n%s", want, output)
+		}
 	}
 }
 
