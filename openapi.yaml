@@ -275,7 +275,7 @@ paths:
             example: 1
         - name: runner
           in: query
-          description: Run the new task only on this runner; left out or empty: any runner
+          description: 'Run the new task only on this runner; left out or empty: any runner'
           required: false
           schema:
             type: string
@@ -1100,7 +1100,7 @@ components:
           example: itn-r1
         selectedRunner:
           type: string
-          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+          description: 'Runner chosen when the task was submitted, the only one that may take it; empty: any runner'
           example: itn-r1
     NfPr:
       type: object
@@ -1159,7 +1159,7 @@ components:
           example: itn-r1
         selectedRunner:
           type: string
-          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+          description: 'Runner chosen when the task was submitted, the only one that may take it; empty: any runner'
           example: itn-r1
         status:
           type: string
@@ -1224,7 +1224,7 @@ components:
           example: itn-r1
         selectedRunner:
           type: string
-          description: Runner chosen when the task was submitted, the only one that may take it; empty: any runner
+          description: 'Runner chosen when the task was submitted, the only one that may take it; empty: any runner'
           example: itn-r1
         status:
           type: string
@@ -1339,7 +1339,7 @@ components:
             $ref: '#/components/schemas/NfPr'
         runner:
           type: string
-          description: Run the task only on this runner; left out or empty: any runner
+          description: 'Run the task only on this runner; left out or empty: any runner'
           example: itn-r1
     AddTestcasesRequest:
       type: object
